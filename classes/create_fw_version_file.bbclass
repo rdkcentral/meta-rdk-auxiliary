@@ -66,7 +66,9 @@ python create_version_file() {
         fw.write('OSS_VERSION={0}\n'.format(oss_layer_version))
         if layer_info_path and os.path.exists(layer_info_path):
             layer_versions = extract_layer_versions_from_file(d, layer_info_path)
+            bb.note("[create-version]  layer_versions : %s"%layer_versions)
             for layer_name, version in layer_versions.items():
+                bb.note("[create-version]  layer_name version : %s %s" % (layer_name, version))
                 fw.write(f"{layer_name}={version}\n")
         fw.write('YOCTO_VERSION={0}\n'.format(distro_codename))
         fw.write('SDK_VERSION={0}\n'.format(sdk_version))
