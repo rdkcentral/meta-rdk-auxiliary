@@ -8,11 +8,17 @@ def extract_layer_versions_from_file(d, file_path):
     # Initialize a dictionary to store version numbers
     versions = {}
 
+    bb.note("[create-version] extract: reading %s (size=%s bytes)" % (file_path, os.path.getsize(file_path)))
+
     # Open the file and read its contents
     with open(file_path, 'r') as file:
-        for line in file:
+        for lineno, line in enumerate(file, 1):
+            bb.note("[create-version] extract: line %d raw: %r" % (lineno, line))
+            if '=' not in line:
+                bb.note("[create-version] extract: line %d skipped, no '='" % lineno)
+                continue
             # Split the line by '=' to separate the package group and version
-            package_group, version_str = line.strip().split('=')
+            package_group, version_str = line.strip().split('=', 1)
 
             # Extract the layer name from the package group and add "_VERSION"
             prefix = d.getVar('MLPREFIX') or ""
@@ -22,12 +28,14 @@ def extract_layer_versions_from_file(d, file_path):
 
             # Use regex to find the version number in the version string
             match = re.search(pattern, version_str)
+            bb.note("[create-version] extract: group=%r layer=%s version_str=%r match=%s" % (package_group, layer_name, version_str, match.group(1) if match else None))
 
             # If a match is found, extract the version number
             if match:
                 version_number = match.group(1)
                 versions[layer_name] = version_number
 
+    bb.note("[create-version] extract: result %s" % versions)
     return versions
 
 def get_ipk_feed_uris(d):
@@ -60,6 +68,12 @@ python create_version_file() {
         sdk_version=sdk_version.split("-")[-1]
 
     layer_info_path = d.getVar("RELEASE_LAYER_VERSIONS", True)
+
+    bb.note("[create-version] RELEASE_LAYER_VERSIONS=%s exists=%s" % (layer_info_path, bool(layer_info_path) and os.path.exists(layer_info_path)))
+
+    if layer_info_path and os.path.exists(layer_info_path):
+        with open(layer_info_path, 'r') as lf:
+            bb.note("[create-version] RELEASE_LAYER_VERSIONS contents:\n%s" % lf.read())
 
     with open(version_file, 'w') as fw:
         fw.write('imagename:{0}\n'.format(image_name))
