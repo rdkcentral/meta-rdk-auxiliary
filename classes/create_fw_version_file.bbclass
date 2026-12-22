@@ -50,6 +50,48 @@ def get_ipk_feed_uris(d):
                 feed_dict[arch_name] = filter_prefix(d, arch_uri)
     return feed_dict
 
+def get_pq_versions(d):
+    import bb
+    import configparser
+    import os
+
+    pq_file = d.getVar("TV_PQ_VERSION_INI", True)
+    section = d.getVar("TV_PQ_VERSION_SECTION", True)
+
+    if not pq_file:
+        bb.note("TV_PQ_VERSION_INI is not set; no PQ versions will be added")
+        return {}
+
+    if not section:
+        bb.fatal("TV_PQ_VERSION_SECTION is not set")
+
+    if not os.path.exists(pq_file):
+        bb.fatal("PQ version file does not exist: %s" % pq_file)
+
+    parser = configparser.ConfigParser(
+        interpolation=None,
+        inline_comment_prefixes=("#", ";"),
+    )
+    parser.optionxform = str
+
+    try:
+        with open(pq_file, "r") as file:
+            parser.read_file(file)
+    except (OSError, configparser.Error) as error:
+        bb.fatal("Unable to read PQ version file %s: %s" % (pq_file, error))
+
+    if not parser.has_section(section):
+        bb.fatal("PQ version file %s has no [%s] section" % (pq_file, section))
+
+    bb.note("Using PQ version section [%s] from %s" % (section, pq_file))
+    return dict(parser.items(section))
+
+python () {
+    pq_file = d.getVar("TV_PQ_VERSION_INI", True)
+    if pq_file:
+        d.appendVarFlag("do_rootfs", "file-checksums", " %s:True" % pq_file)
+}
+
 python create_version_file() {
     version_file = os.path.join(d.getVar("IMAGE_ROOTFS", True), 'version.txt')
     image_name = d.getVar("IMAGE_NAME",True)
@@ -86,6 +128,9 @@ python create_version_file() {
         feed_dict = get_ipk_feed_uris(d)
         for arch_name, arch_uri in feed_dict.items():
             fw.write(f"IPK_FEED_URI_{arch_name}={arch_uri}\n")
+        pq_versions = get_pq_versions(d)
+        for key, value in pq_versions.items():
+            fw.write(f"{key}={value}\n")
         fw.close()
 }
 
