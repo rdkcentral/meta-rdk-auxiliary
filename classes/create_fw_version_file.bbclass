@@ -70,6 +70,8 @@ python create_version_file() {
             for layer_name, version in layer_versions.items():
                 bb.note("[create-version]  layer_name version : %s %s" % (layer_name, version))
                 fw.write(f"{layer_name}={version}\n")
+        else:
+            bb.note("!!!![create-version]  layer_info_path is missed, Layer version will not be udpated")
         fw.write('YOCTO_VERSION={0}\n'.format(distro_codename))
         fw.write('SDK_VERSION={0}\n'.format(sdk_version))
         fw.write('VERSION=99.99.15.07\n')
